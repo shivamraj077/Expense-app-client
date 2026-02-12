@@ -3,133 +3,173 @@ import { serverEndpoint } from "../config/appConfig";
 import { useEffect, useState } from "react";
 import GroupCard from "../components/GroupCard";
 import CreateGroupModal from "../components/CreateGroupModal";
+import { usePermission } from "../rbac/userPermissions";
 
 function Groups() {
-    const [groups, setGroups] = useState([]);
-    const [loading, setLoading] = useState(true);
-    const [show, setShow] = useState(false);
+  const [groups, setGroups] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [show, setShow] = useState(false);
+  const permissions = usePermission();
 
-    const fetchGroups = async () => {
-        try {
-            const response = await axios.get(
-                `${serverEndpoint}/groups/my-groups`,
-                { withCredentials: true }
-            );
-            setGroups(response.data);
-        } catch (error) {
-            console.log(error);
-        } finally {
-            setLoading(false);
-        }
-    };
+  const [currentPage, setCurrentPage] = useState(1);
+  const [totalPages, setTotalPages] = useState(1);
+  const [limit] = useState(3);
 
-    const handleGroupUpdateSuccess = (data) => {
-        setGroups((prevGroups) => {
-            const exists = prevGroups.some((group) => group._id === data._id);
-            if (exists) {
-                return prevGroups.map((group) =>
-                    group._id === data._id ? data : group
-                );
-            } else {
-                return [data, ...prevGroups];
-            }
-        });
-    };
-
-    useEffect(() => {
-        fetchGroups();
-    }, []);
-
-    if (loading) {
-        return (
-            <div
-                className="container p-5 d-flex flex-column align-items-center justify-content-center"
-                style={{ minHeight: "60vh" }}
-            >
-                <div
-                    className="spinner-grow text-primary"
-                    role="status"
-                    style={{ width: "3rem", height: "3rem" }}
-                >
-                    <span className="visually-hidden">Loading...</span>
-                </div>
-                <p className="mt-3 text-muted fw-medium">
-                    Syncing your circles...
-                </p>
-            </div>
-        );
+  const fetchGroups = async () => {
+    try {
+      const response = await axios.get(
+        `${serverEndpoint}/groups/my-groups?pages=${pages}&limit=${limit}`,
+        { withCredentials: true },
+      );
+      setGroups(response?.data?.groups);
+      setTotalPages(response?.data?.pagination?.totalPages);
+      setCurrentPage(response?.data?.pagination?.currentPage);
+    } catch (error) {
+      console.log(error);
+    } finally {
+      setLoading(false);
     }
+  };
 
+  const handleGroupUpdateSuccess = (data) => {
+    //default to 1st page wherever there is an update to the group, or new group is added, This logic can be customised as per the user experience you want to provide. You can choose to keep th euser on the same page or go to last page. No wright or wrong answer here!
+    fetchGroups(1);
+  };
+  //triggers  call to fetchGroups when the components is rendered for the very first time and also add whenever value of the currentPage  state variable changes
+  useEffect(() => {
+    fetchGroups(currentPage);
+  }, [currentPage]);
+
+  const handlePageChange = (newPage) => {
+    if (newPage >= 1 && newPage <= totalPages) {
+      setCurrentPage(newPage);
+    }
+  };
+
+  if (loading) {
     return (
-        <div className="container py-5 px-4 px-md-5">
-            <div className="row align-items-center mb-5">
-                <div className="col-md-8 text-center text-md-start mb-3 mb-md-0">
-                    <h2 className="fw-bold text-dark display-6">
-                        Manage <span className="text-primary">Groups</span>
-                    </h2>
-                    <p className="text-muted mb-0">
-                        View balances, invite friends, and settle shared
-                        expenses in one click.
-                    </p>
-                </div>
-                <div className="col-md-4 text-center text-md-end">
-                    <button
-                        className="btn btn-primary rounded-pill px-4 py-2 fw-bold shadow-sm"
-                        onClick={() => setShow(true)}
-                    >
-                        <i className="bi bi-plus-lg me-2"></i>
-                        New Group
-                    </button>
-                </div>
-            </div>
-
-            <hr className="mb-5 opacity-10" />
-
-            {groups.length === 0 && (
-                <div className="text-center py-5 bg-light rounded-5 border border-dashed border-primary border-opacity-25 shadow-inner">
-                    <div className="bg-white rounded-circle d-inline-flex p-4 mb-4 shadow-sm">
-                        <i
-                            className="bi bi-people text-primary"
-                            style={{ fontSize: "3rem" }}
-                        ></i>
-                    </div>
-                    <h4 className="fw-bold">No Groups Found</h4>
-                    <p
-                        className="text-muted mx-auto mb-4"
-                        style={{ maxWidth: "400px" }}
-                    >
-                        You haven't joined any groups yet. Create a group to
-                        start splitting bills with your friends or roommates!
-                    </p>
-                    <button
-                        className="btn btn-outline-primary rounded-pill px-4"
-                        onClick={() => setShow(true)}
-                    >
-                        Get Started
-                    </button>
-                </div>
-            )}
-
-            {groups.length > 0 && (
-                <div className="row g-4 animate__animated animate__fadeIn">
-                    {groups.map((group) => (
-                        <div className="col-md-6 col-lg-4" key={group._id}>
-                            <GroupCard
-                                group={group}
-                                onUpdate={handleGroupUpdateSuccess}
-                            />
-                        </div>
-                    ))}
-                </div>
-            )}
-
-            <CreateGroupModal
-                show={show}
-                onHide={() => setShow(false)}
-                onSuccess={handleGroupUpdateSuccess}
-            />
+      <div
+        className="container p-5 d-flex flex-column align-items-center justify-content-center"
+        style={{ minHeight: "60vh" }}
+      >
+        <div
+          className="spinner-grow text-primary"
+          role="status"
+          style={{ width: "3rem", height: "3rem" }}
+        >
+          <span className="visually-hidden">Loading...</span>
         </div>
+        <p className="mt-3 text-muted fw-medium">Syncing your circles...</p>
+      </div>
     );
+  }
+
+  return (
+    <div className="container py-5 px-4 px-md-5">
+      <div className="row align-items-center mb-5">
+        <div className="col-md-8 text-center text-md-start mb-3 mb-md-0">
+          <h2 className="fw-bold text-dark display-6">
+            Manage <span className="text-primary">Groups</span>
+          </h2>
+          <p className="text-muted mb-0">
+            View balances, invite friends, and settle shared expenses in one
+            click.
+          </p>
+        </div>
+        {permissions.canCreateGroups && (
+          <div className="col-md-4 text-center text-md-end">
+            <button
+              className="btn btn-primary rounded-pill px-4 py-2 fw-bold shadow-sm"
+              onClick={() => setShow(true)}
+            >
+              <i className="bi bi-plus-lg me-2"></i>
+              New Group
+            </button>
+          </div>
+        )}
+      </div>
+
+      <hr className="mb-5 opacity-10" />
+
+      {groups.length === 0 && (
+        <div className="text-center py-5 bg-light rounded-5 border border-dashed border-primary border-opacity-25 shadow-inner">
+          <div className="bg-white rounded-circle d-inline-flex p-4 mb-4 shadow-sm">
+            <i
+              className="bi bi-people text-primary"
+              style={{ fontSize: "3rem" }}
+            ></i>
+          </div>
+          <h4 className="fw-bold">No Groups Found</h4>
+          <p className="text-muted mx-auto mb-4" style={{ maxWidth: "400px" }}>
+            You haven't joined any groups yet. Create a group to start splitting
+            bills with your friends or roommates!
+          </p>
+          <button
+            className="btn btn-outline-primary rounded-pill px-4"
+            onClick={() => setShow(true)}
+          >
+            Get Started
+          </button>
+        </div>
+      )}
+
+      {groups.length > 0 && (
+        <div className="row g-4 animate__animated animate__fadeIn">
+          {groups.map((group) => (
+            <div className="col-md-6 col-lg-4" key={group._id}>
+              <GroupCard group={group} onUpdate={handleGroupUpdateSuccess} />
+            </div>
+          ))}
+        </div>
+      )}
+
+      {totalPages > 1 && (
+        <nav className="mt-5 d-flex justify-content-center">
+          <ul className="pagination shadow-sm">
+            <li className={`page-item ${currentPage === 1 ? "disabled" : ""}`}>
+              <button
+                className="page-link"
+                onClick={() => handlePageChange(currentPage - 1)}
+              >
+                &laquo;
+              </button>
+            </li>
+
+            //generate the array upto totalPags value from 1 
+            {[...Array(totalPages)].map((num, index) => (
+              <li
+                key={index + 1}
+                className={`page-item ${currentPage === (index + 1) ? "active" : ""}`}>
+                <button
+                  className="page-link"
+                  onClick={() => handlePageChange(index + 1)}
+                >
+                  {index + 1}
+                </button>
+              </li>
+            ))}
+            //Next page button link 
+            <li
+              className={`page-item ${currentPage === totalPages ? "disabled" : ""}`}
+            >
+              <button
+                className="page-link"
+                onClick={() => handlePageChange(currentPage + 1)}
+              >
+                &raquo;
+              </button>
+            </li>
+          </ul>
+        </nav>
+      )}
+
+      <CreateGroupModal
+        show={show}
+        onHide={() => setShow(false)}
+        onSuccess={handleGroupUpdateSuccess}
+      />
+    </div>
+  );
 }
 
 export default Groups;

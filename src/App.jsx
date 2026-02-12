@@ -12,6 +12,11 @@ import { useSelector, useDispatch } from "react-redux";
 import { SET_USER } from "./redux/user/action";
 import Groups from "./pages/Groups";
 import GroupExpenses from "./pages/GroupExpenses";
+import ManageUsers from "./pages/manageUsers";
+import ProtectedRoute from "./rbac/ProtectedRoute";
+import UnauthorizedAcess from "./components/errors/UnauthorizedAcess";
+import ManagePayments from "./pages/ManagePayments";
+import ManageSubscription from "./pages/ManageSubscription";
 
 function App() {
     const dispatch = useDispatch();
@@ -108,11 +113,68 @@ function App() {
                     )
                 }
             />
+            <Route
+                path="/manage-users"
+                element={
+                    userDetails ? (
+                        <protectedRoute roles ={["admin"]}>
+                        <UserLayout>
+                            <ManageUsers />
+                        </UserLayout>
+                        </protectedRoute>
+                    ) : (
+                        <Navigate to="/login" />
+                    )
+                }
+            />
+
+            <Route
+                path="/manage-payments"
+                element={
+                    userDetails ? (
+                        <protectedRoute roles ={["admin"]}>
+                        <UserLayout>
+                            <ManagePayments />
+                        </UserLayout>
+                        </protectedRoute>
+                    ) : (
+                        <Navigate to="/login" />
+                    )
+                }
+            />
+
 
             <Route
                 path="/logout"
                 element={userDetails ? <Logout /> : <Navigate to="/login" />}
             />
+            
+             <Route
+                path="/unauthorized-access"
+                element={
+                    userDetails ? (
+                        <UserLayout>
+                            <Unauthorized-acces/>
+                        </UserLayout>
+                    ) : (
+                        <Navigate to="/Unauthorized-acces"/>
+                    )
+                }
+            />
+                <Route
+                path="/manage-subscription"
+                element={
+                    userDetails ? (
+                        <protectedRoute roles ={["admin"]}>
+                        <UserLayout>
+                            <ManageSubscription />
+                        </UserLayout>
+                        </protectedRoute>
+                    ) : (
+                        <Navigate to="/login" />
+                    )
+                }
+             />
         </Routes>
     );
 }
